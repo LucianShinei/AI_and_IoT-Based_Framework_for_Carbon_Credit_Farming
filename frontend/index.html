@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SOC Prediction</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>Soil Organic Carbon</h1>
+
+        <p class="subtitle">
+            Get an SOC prediction for your farm
+        </p>
+
+        <div class="card">
+
+            <label for="farmId">
+                Farm ID
+            </label>
+
+            <input
+                id="farmId"
+                type="text"
+                value="2f328a3a-2003-43e8-a20a-b33c14b92811"
+            >
+
+            <button id="predictButton">
+                Predict SOC
+            </button>
+
+            <div id="loading" class="hidden">
+                Fetching satellite data and predicting SOC...
+            </div>
+
+            <div id="error" class="error hidden"></div>
+
+            <div id="result" class="result hidden">
+
+                <h2 id="farmName"></h2>
+
+                <div class="soc-value">
+                    <span id="socValue"></span>
+                </div>
+
+                <p>
+                    Estimated Soil Organic Carbon
+                </p>
+
+                <small>
+                    Model prediction
+                </small>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
