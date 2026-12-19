@@ -1,14 +1,8 @@
+import os
 import ee
 
-
 def initialize_gee():
-    """
-    Initialize Google Earth Engine.
-
-    Authentication will be configured separately for the backend.
-    """
-    project_id = "project-7cd0b04b-ee8a-4193-a72"
-
+    project_id = os.getenv("GEE_PROJECT_ID")
     ee.Initialize(project=project_id)
 
 

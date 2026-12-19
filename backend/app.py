@@ -2,7 +2,11 @@ from fastapi import FastAPI, HTTPException
 from dotenv import load_dotenv
 from supabase import create_client
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 import os
+
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from .gee_features import initialize_gee, get_earth_engine_features
 from .predictor import predict_soc
@@ -10,6 +14,10 @@ from .predictor import predict_soc
 load_dotenv()
 
 app = FastAPI(title="SOC Prediction API")
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -29,16 +37,22 @@ supabase = create_client(
 initialize_gee()
 
 
+class LocationData(BaseModel):
+    latitude: float
+    longitude: float
+
+
+from fastapi.responses import FileResponse
 @app.get("/")
 def root():
-    return {
-        "status": "ok",
-        "service": "SOC Prediction API"
-    }
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 
 @app.post("/predict-soc/{farm_id}")
-def predict_soc_for_farm(farm_id: str):
+def predict_soc_for_farm(
+    farm_id: str,
+    location: LocationData
+):
 
     # 1. Get farm
     response = (
@@ -58,19 +72,30 @@ def predict_soc_for_farm(farm_id: str):
             detail="Farm not found"
         )
 
-    latitude = farm["latitude"]
-    longitude = farm["longitude"]
+    # 2. Use coordinates received from phone GPS
+    latitude = location.latitude
+    longitude = location.longitude
 
-    # 2. Get GEE features
+    # 3. Update farm coordinates in Supabase
+    supabase \
+        .table("farms") \
+        .update({
+            "latitude": latitude,
+            "longitude": longitude
+        }) \
+        .eq("id", farm_id) \
+        .execute()
+
+    # 4. Get GEE features at phone location
     features = get_earth_engine_features(
         latitude,
         longitude
     )
 
-    # 3. Predict SOC
+    # 5. Predict SOC
     soc_prediction = predict_soc(features)
 
-    # 4. Save prediction
+    # 6. Save prediction
     prediction_response = (
         supabase
         .table("model_predictions")
@@ -88,6 +113,16 @@ def predict_soc_for_farm(farm_id: str):
     return {
         "farm_id": farm_id,
         "farm_name": farm["farm_name"],
+        "latitude": latitude,
+        "longitude": longitude,
         "soc_prediction": soc_prediction,
         "prediction_id": prediction["id"]
     }
+
+
+
+app.mount(
+    "/",
+    StaticFiles(directory=FRONTEND_DIR, html=True),
+    name="frontend"
+)

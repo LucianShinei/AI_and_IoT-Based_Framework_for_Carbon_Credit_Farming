@@ -1,69 +1,150 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>SOC Prediction</title>
-
+    <meta name="description" content="Farm soil organic carbon prediction and preliminary carbon removal estimate">
+    <title>SOC Prediction & Carbon Estimate</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
     <main class="container">
+        <header class="page-header">
+            <p class="eyebrow">CAPSTONE PROJECT</p>
+            <h1>Soil Organic Carbon</h1>
+            <p class="subtitle">Predict SOC at your location and estimate potential carbon removals.</p>
+        </header>
 
-        <h1>Soil Organic Carbon</h1>
+        <section class="card">
+            <h2>Farm details</h2>
 
-        <p class="subtitle">
-            Get an SOC prediction for your farm
-        </p>
-
-        <div class="card">
-
-            <label for="farmId">
-                Farm ID
-            </label>
-
-            <input
-                id="farmId"
-                type="text"
+            <label for="farmId">Farm ID</label>
+            <input id="farmId" type="text"
                 value="2f328a3a-2003-43e8-a20a-b33c14b92811"
-            >
+                autocomplete="off">
 
-            <button id="predictButton">
-                Predict SOC
+            <label for="areaValue">Farm area</label>
+            <div class="area-row">
+                <input id="areaValue" type="number" min="0.0001"
+                    step="any" placeholder="e.g. 2.5" value="1" required>
+                <select id="areaUnit" aria-label="Area unit">
+                    <option value="acres">Acres</option>
+                    <option value="hectares">Hectares</option>
+                </select>
+            </div>
+
+            <label for="bulkDensity">Bulk density (g/cm³)</label>
+            <input id="bulkDensity" type="number" min="0.01"
+                max="2.65" step="any" value="1.3" required>
+
+            <label for="uncertaintyPercent">Uncertainty deduction (%)</label>
+            <input id="uncertaintyPercent" type="number" min="0"
+                max="100" step="any" value="10" required>
+
+            <button id="locationButton" class="button secondary" type="button">
+                Get My Location
+            </button>
+            <p id="locationStatus" class="location-status" aria-live="polite"></p>
+
+            <h2 class="section-heading">Calculation assumptions</h2>
+            <p class="help-text">
+                The calculator uses the model's SOC prediction as the later
+                SOC concentration. Baseline SOC concentration, soil depth,
+                and coarse-fragment fraction are fixed demonstration
+                assumptions. Bulk density, farm area, and uncertainty are
+                editable. These assumptions must be validated for real-world
+                carbon accounting.
+            </p>
+
+            <div class="assumption-list">
+                <p><strong>Baseline SOC concentration:</strong> 18 g C/kg</p>
+                <p><strong>Soil depth:</strong> 30 cm</p>
+                <p><strong>Coarse-fragment fraction:</strong> 0%</p>
+            </div>
+
+            <button id="predictButton" class="button primary" type="button" disabled>
+                Predict SOC & Calculate Estimate
             </button>
 
-            <div id="loading" class="hidden">
-                Fetching satellite data and predicting SOC...
+            <div id="loading" class="loading hidden" role="status">
+                Fetching satellite data and predicting SOC…
             </div>
+            <div id="error" class="error hidden" role="alert"></div>
+        </section>
 
-            <div id="error" class="error hidden"></div>
+        <section id="result" class="card result hidden" aria-live="polite">
+            <p class="eyebrow">RESULTS</p>
+            <h2 id="farmName">Farm results</h2>
 
-            <div id="result" class="result hidden">
-
-                <h2 id="farmName"></h2>
-
-                <div class="soc-value">
-                    <span id="socValue"></span>
+            <div class="result-grid">
+                <div class="metric">
+                    <span class="metric-label">Model SOC concentration</span>
+                    <strong id="socValue" class="metric-value">—</strong>
+                    <small>Assumed g C/kg; model target unit must be confirmed.</small>
                 </div>
 
-                <p>
-                    Estimated Soil Organic Carbon
-                </p>
+                <div class="metric">
+                    <span class="metric-label">Bulk density</span>
+                    <strong id="bulkDensityOutput" class="metric-value">—</strong>
+                    <small>g/cm³</small>
+                </div>
 
-                <small>
-                    Model prediction
-                </small>
+                <div class="metric">
+                    <span class="metric-label">Baseline SOC stock</span>
+                    <strong id="baselineStock" class="metric-value">—</strong>
+                    <small>t C/ha</small>
+                </div>
 
+                <div class="metric">
+                    <span class="metric-label">Later SOC stock</span>
+                    <strong id="laterStock" class="metric-value">—</strong>
+                    <small>t C/ha</small>
+                </div>
+
+                <div class="metric">
+                    <span class="metric-label">Change in SOC stock</span>
+                    <strong id="deltaSOC" class="metric-value">—</strong>
+                    <small>Later stock minus baseline stock, t C/ha</small>
+                </div>
+
+                <div class="metric">
+                    <span class="metric-label">Field carbon change</span>
+                    <strong id="fieldCarbon" class="metric-value">—</strong>
+                    <small>t C across the entered area</small>
+                </div>
+
+                <div class="metric">
+                    <span class="metric-label">Gross CO₂ estimate</span>
+                    <strong id="grossRemoval" class="metric-value">—</strong>
+                    <small>Before uncertainty adjustment</small>
+                </div>
             </div>
 
-        </div>
+            <div class="credit-panel">
+                <span class="metric-label">Uncertainty-adjusted estimate</span>
+                <strong id="netCredits" class="credit-value">—</strong>
+                <p id="creditStatus" class="disclaimer"></p>
+            </div>
 
+            <details>
+                <summary>Calculation and assumptions</summary>
+                <p id="assumptionsSummary"></p>
+                <p>SOC stock (t C/ha) = SOC concentration × bulk density × depth × (1 − coarse-fragment fraction) × 0.1.</p>
+                <p>Change in SOC stock = later SOC stock − baseline SOC stock.</p>
+                <p>Field carbon change = area (ha) × change in SOC stock (t C/ha).</p>
+                <p>Gross CO₂ estimate = field carbon change × 44/12.</p>
+                <p>Uncertainty-adjusted estimate = max(0, gross CO₂ estimate × (1 − uncertainty fraction)).</p>
+                <p>Location used: <span id="resultLatitude">—</span>, <span id="resultLongitude">—</span>.</p>
+                <p><strong>Important:</strong> This is a research prototype, not a verified carbon-credit system. A single SOC prediction and assumed baseline do not establish actual sequestration. Valid estimates require a defensible baseline, comparable measurements over time, confirmed units, and an applicable accounting methodology. This simplified formula does not account for project emissions or leakage.</p>
+            </details>
+        </section>
+
+        <footer>
+            <p>Research prototype · Estimates are not verified credits.</p>
+        </footer>
     </main>
 
-    <script src="app.js"></script>
-
+    <script src="app.js?v=4"></script>
 </body>
 </html>

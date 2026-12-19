@@ -35,6 +35,28 @@ def prepare_model_features(raw_features):
 
     df_live = pd.DataFrame([raw_features])
 
+    numeric_columns = [
+    "BulkDensity",
+    "Clay",
+    "Sand",
+    "NDMI_mean",
+    "NDVI_mean",
+    "NDVI_mean_3yr",
+    "NDVI_std",
+    "Rainfall",
+    "Temperature",
+    "Water",
+    "elevation",
+    "slope",
+    "LULC",
+    ]
+
+    for column in numeric_columns:
+        df_live[column] = pd.to_numeric(
+            df_live[column],
+            errors="coerce"
+        )
+
     # Same feature engineering as training
     df_live["Soil_Index"] = (
         df_live["Clay"] + df_live["Sand"]
